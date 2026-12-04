@@ -1,0 +1,38 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: sql-init
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: sql-init
+          image: mssql-linux:latest
+          imagePullPolicy: Never
+          command: ["/bin/bash", "-ec"]
+          args:
+            - |
+              export SQLCMDPASSWORD="${SA_PASSWORD:?SA_PASSWORD manquant}"
+              sqlcmd=(/opt/mssql-tools/bin/sqlcmd -S tcp:sql-data,1433 -U sa -d master -b)
+
+              echo "Vérification de la connexion SQL..."
+              "${sqlcmd[@]}" -l 30 -Q "SELECT @@SERVERNAME AS serveur;"
+
+              echo "Vérification avant initialisation..."
+              "${sqlcmd[@]}" -Q "
+                IF DB_ID(N'dotnetgigs.applicants') IS NOT NULL
+                   OR DB_ID(N'dotnetgigs.jobs') IS NOT NULL
+                  THROW 50001, 'Une base applicative existe deja. Initialisation interrompue.', 1;"
+
+              echo "Création des bases et insertion des données..."
+              "${sqlcmd[@]}" -i SqlCmdScript.sql
+
+              echo "Vérification des données..."
+              "${sqlcmd[@]}" -Q "
+                SET NOCOUNT ON;
+                SELECT COUNT(*) AS nombre_candidats
+                FROM [dotnetgigs.applicants].[dbo].[Applicants];
+                SELECT COUNT(*) AS nombre_offres
+                FROM [dotnetgigs.jobs].[dbo].[Jobs];"

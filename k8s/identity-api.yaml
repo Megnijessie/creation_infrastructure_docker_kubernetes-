@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: identity-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: identity-api
+  template:
+    metadata:
+      labels:
+        app: identity-api
+    spec:
+      containers:
+        - name: identity-api
+          image: identity.api:latest
+          imagePullPolicy: Never
+          env:
+            - name: RedisHost
+              value: "user-data:6379"
+            - name: HostRabbitmq
+              value: "rabbitmq"
+          ports:
+            - name: http
+              containerPort: 80
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 500m
+              memory: 500Mi
+            limits:
+              cpu: "1"
+              memory: 1500Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: identity-api
+spec:
+  type: ClusterIP
+  selector:
+    app: identity-api
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

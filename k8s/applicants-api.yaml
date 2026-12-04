@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: applicants-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: applicants-api
+  template:
+    metadata:
+      labels:
+        app: applicants-api
+    spec:
+      containers:
+        - name: applicants-api
+          image: applicants.api:latest
+          imagePullPolicy: Never
+          env:
+            - name: ConnectionString
+              valueFrom:
+                secretKeyRef:
+                  name: applicants-db
+                  key: ConnectionString
+            - name: HostRabbitmq
+              value: rabbitmq
+          ports:
+            - name: http
+              containerPort: 80
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 500m
+              memory: 500Mi
+            limits:
+              cpu: "1"
+              memory: 1500Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: applicants-api
+spec:
+  type: ClusterIP
+  selector:
+    app: applicants-api
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
