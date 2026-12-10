@@ -21,6 +21,11 @@ spec:
             requests:
               cpu: 4m
               memory: 500Mi
+              ephemeral-storage: 128Mi
+            limits:
+              cpu: 250m
+              memory: 750Mi
+              ephemeral-storage: 512Mi
           readinessProbe:
             exec:
               command: ["/bin/sh", "-c", "redis-cli ping | grep -qx PONG"]
@@ -45,3 +50,4 @@ spec:
   ports:
     - port: 6379
       targetPort: 6379
+

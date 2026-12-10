@@ -37,10 +37,26 @@ spec:
           volumeMounts:
             - name: sql-storage
               mountPath: /var/opt/mssql
+          resources:
+            requests:
+              cpu: 250m
+              memory: 2Gi
+              ephemeral-storage: 256Mi
+            limits:
+              cpu: "1"
+              memory: 3Gi
+              ephemeral-storage: 1Gi
           readinessProbe:
             tcpSocket:
               port: sql
             periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: sql
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
       volumes:
         - name: sql-storage
           persistentVolumeClaim:

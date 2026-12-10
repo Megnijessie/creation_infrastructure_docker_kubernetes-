@@ -18,11 +18,8 @@ spec:
             - weight: 100
               podAffinityTerm:
                 labelSelector:
-                  matchExpressions:
-                    - key: app
-                      operator: In
-                      values:
-                        - redis
+                  matchLabels:
+                    app: redis
                 topologyKey: kubernetes.io/hostname
       containers:
         - name: identity-api
@@ -51,9 +48,11 @@ spec:
             requests:
               cpu: 500m
               memory: 500Mi
+              ephemeral-storage: 256Mi 
             limits:
               cpu: "1"
               memory: 1500Mi
+              ephemeral-storage: 1Gi
 ---
 apiVersion: v1
 kind: Service

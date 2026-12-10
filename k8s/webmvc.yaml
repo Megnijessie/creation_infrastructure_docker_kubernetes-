@@ -14,15 +14,17 @@ spec:
       affinity:
         podAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
-            - weight: 100
+            - weight: 50
               podAffinityTerm:
                 labelSelector:
-                  matchExpressions:
-                    - key: app
-                      operator: In
-                      values:
-                        - jobs-api
-                        - applicants-api
+                  matchLabels:
+                    app: jobs-api
+                topologyKey: kubernetes.io/hostname
+            - weight: 50
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: applicants-api
                 topologyKey: kubernetes.io/hostname
       containers:
         - name: webmvc
@@ -51,9 +53,11 @@ spec:
             requests:
               cpu: 4m
               memory: 900Mi
+              ephemeral-storage: 256Mi
             limits:
               cpu: "1"
               memory: 2000Mi
+              ephemeral-storage: 1Gi
 ---
 apiVersion: v1
 kind: Service
