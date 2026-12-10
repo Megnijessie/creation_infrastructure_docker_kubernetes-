@@ -1,0 +1,69 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: webmvc
+spec:
+  selector:
+    matchLabels:
+      app: webmvc
+  template:
+    metadata:
+      labels:
+        app: webmvc
+    spec:
+      affinity:
+        podAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: app
+                      operator: In
+                      values:
+                        - jobs-api
+                        - applicants-api
+                topologyKey: kubernetes.io/hostname
+      containers:
+        - name: webmvc
+          image: web:latest
+          imagePullPolicy: Never
+          env:
+            - name: ApiSettings__IdentityApiUrl
+              value: "http://identity-api"
+            - name: ApiSettings__JobsApiUrl
+              value: "http://jobs-api"
+          ports:
+            - name: http
+              containerPort: 80
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 4m
+              memory: 900Mi
+            limits:
+              cpu: "1"
+              memory: 2000Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: webmvc
+spec:
+  type: ClusterIP
+  selector:
+    app: webmvc
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

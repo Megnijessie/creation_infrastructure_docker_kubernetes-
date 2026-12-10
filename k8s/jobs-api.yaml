@@ -3,7 +3,6 @@ kind: Deployment
 metadata:
   name: jobs-api
 spec:
-  replicas: 1
   selector:
     matchLabels:
       app: jobs-api
@@ -12,6 +11,18 @@ spec:
       labels:
         app: jobs-api
     spec:
+      affinity:
+        podAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: app
+                      operator: In
+                      values:
+                        - sql-data
+                topologyKey: kubernetes.io/hostname
       containers:
         - name: jobs-api
           image: jobs.api:latest
@@ -31,6 +42,13 @@ spec:
             tcpSocket:
               port: http
             periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
           resources:
             requests:
               cpu: 500m
