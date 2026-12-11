@@ -1,0 +1,40 @@
+{
+  "pinned_panels": [],
+  "description": "",
+  "filters": [],
+  "options": {
+    "auto_apply_filters": true,
+    "hide_panel_titles": false,
+    "hide_panel_borders": false,
+    "use_margins": true,
+    "sync_colors": false,
+    "sync_tooltips": false,
+    "sync_cursor": true
+  },
+  "panels": [
+    {
+      "id": "22d880be-1d08-417c-8d28-586f8d8870d4",
+      "type": "discover_session",
+      "grid": {
+        "x": 0,
+        "y": 0,
+        "w": 23,
+        "h": 14
+      },
+      "config": {
+        "ref_id": "807688e0-da4d-4dbb-a6d3-9cd44fdb76d3",
+        "selected_tab_id": "9344b877-b306-4aa4-87ae-4667dbdbf5b8",
+        "overrides": {}
+      }
+    }
+  ],
+  "query": {
+    "expression": "",
+    "language": "kql"
+  },
+  "tags": [],
+  "title": "otNetGigs – Journaux jobs-api",
+  "access_control": {
+    "access_mode": "default"
+  }
+}
