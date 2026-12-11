@@ -1,0 +1,19 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: jobs-api-from-webmvc
+  namespace: dotnetgigs
+spec:
+  podSelector:
+    matchLabels:
+      app: jobs-api
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: webmvc
+      ports:
+        - protocol: TCP
+          port: 80

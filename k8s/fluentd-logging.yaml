@@ -1,0 +1,120 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dotnetgigs-fluentd
+  namespace: logging
+data:
+  fluent.conf: |
+    <source>
+      @type tail
+      path /var/log/containers/*_dotnetgigs_*.log
+      pos_file /fluentd/state/dotnetgigs.pos
+      path_key log_path
+      tag dotnetgigs
+      read_from_head true
+      <parse>
+        @type multi_format
+        <pattern>
+          format json
+          time_key time
+          time_type string
+          time_format %Y-%m-%dT%H:%M:%S.%N%z
+        </pattern>
+        <pattern>
+          format regexp
+          expression /^(?<time>\S+) (?<stream>stdout|stderr) (?<flag>[FP]) (?<log>.*)$/
+          time_format %Y-%m-%dT%H:%M:%S.%N%z
+        </pattern>
+      </parse>
+    </source>
+
+    <filter dotnetgigs>
+      @type record_transformer
+      enable_ruby true
+      remove_keys log,log_path,flag
+      <record>
+        namespace dotnetgigs
+        pod ${File.basename(record["log_path"]).split("_", 3)[0]}
+        container ${File.basename(record["log_path"]).split("_", 3)[2].sub(/-[a-f0-9]{64}\.log$/, "")}
+        message ${record["log"]}
+      </record>
+    </filter>
+
+    <match dotnetgigs>
+      @type elasticsearch
+      host dotnetgigs-logs-es-http.logging.svc
+      port 9200
+      scheme https
+      ssl_verify true
+      ca_file /fluentd/certs/ca.crt
+      api_key "#{ENV['ES_API_KEY']}"
+      logstash_format true
+      logstash_prefix dotnetgigs-logs
+      <buffer>
+        flush_interval 5s
+      </buffer>
+    </match>
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: dotnetgigs-fluentd
+  namespace: logging
+spec:
+  selector:
+    matchLabels:
+      app: dotnetgigs-fluentd
+  template:
+    metadata:
+      labels:
+        app: dotnetgigs-fluentd
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: fluentd
+          image: fluent/fluentd-kubernetes-daemonset:v1.20.1-debian-elasticsearch9-1.1
+          command: ["fluentd"]
+          args: ["-c", "/fluentd/custom/fluent.conf", "--suppress-config-dump"]
+          securityContext:
+            runAsUser: 0
+          env:
+            - name: ES_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: fluentd-elasticsearch
+                  key: api-key
+          volumeMounts:
+            - name: config
+              mountPath: /fluentd/custom
+              readOnly: true
+            - name: state
+              mountPath: /fluentd/state
+            - name: node-logs
+              mountPath: /var/log
+              readOnly: true
+            - name: docker-logs
+              mountPath: /var/lib/docker/containers
+              readOnly: true
+            - name: elastic-ca
+              mountPath: /fluentd/certs
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: dotnetgigs-fluentd
+        - name: state
+          emptyDir: {}
+        - name: node-logs
+          hostPath:
+            path: /var/log
+            type: Directory
+        - name: docker-logs
+          hostPath:
+            path: /var/lib/docker/containers
+            type: Directory
+        - name: elastic-ca
+          secret:
+            secretName: dotnetgigs-logs-es-http-certs-public
+            items:
+              - key: ca.crt
+                path: ca.crt
